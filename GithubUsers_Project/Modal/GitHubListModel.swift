@@ -9,7 +9,7 @@ import Foundation
 
 
 
-//MARK: - GitHub Modal
+//MARK: - GitHub Model
 struct GitHubList : Codable {
     let total : Int
     let incompleteResult : Bool
@@ -22,7 +22,7 @@ struct GitHubList : Codable {
     }
 }
 
-//MARK: - Repo Modal
+//MARK: - Repo Model
 struct Repository : Codable, Identifiable, Hashable {
     var id : Int? = 0
     var nodeID: String? = ""
@@ -71,7 +71,7 @@ struct Repository : Codable, Identifiable, Hashable {
 
 
 
-//MARK: - Owner Info Modal
+//MARK: - Owner Info Model
 struct Owner : Codable, Identifiable, Hashable {
     var id : Int? = 0
     var avatar : String? = ""

@@ -9,7 +9,7 @@ import Combine
 import SwiftData
 
 @MainActor
-class UserViewModal : ObservableObject {
+class GitHubListViewModel : ObservableObject {
     @Published var gitHublist : GitHubList?
     @Published var repoList : [Repository] = [Repository]()
     
@@ -52,7 +52,7 @@ class UserViewModal : ObservableObject {
                 param["q"] = "\(searchText)"
             }
            
-            try webService.serviceCall(requestType: param)//
+            try webService.serviceCall(requestType: param).receive(on: RunLoop.main)
                 .sink {[weak self] error in
                     self?.isLoading = false
 
@@ -60,18 +60,18 @@ class UserViewModal : ObservableObject {
                     case .finished: break
                     case .failure(let apiError):
                         print(apiError.localizedDescription)
-                        DispatchQueue.main.async {
+                        //DispatchQueue.main.async {
                             if !(self?.isFailed ?? false){
                                 self?.isFailed = true
                             }
                             self?.errorMessage = apiError.localizedDescription
-                        }
+                       // }
                         self?.offlineModefetch()
                         break
                     }
                     
                 } receiveValue: { [weak self] gitHub in
-                    DispatchQueue.main.async {
+                   // DispatchQueue.main.async {
                         self?.isLoading = false
                         
                         var result = [Repository]()
@@ -94,7 +94,7 @@ class UserViewModal : ObservableObject {
                         
                         self?.repoList = result
                         
-                    }
+                    //}
                     
                 }.store(in: &store)
         }
@@ -107,7 +107,7 @@ class UserViewModal : ObservableObject {
     }
     
     func checkIfItsToLoadMore(id  : Int) async {
-            if id > 0 && repoList.last?.id! == id {//&& (gitHublist?.incompleteResult ?? false) 
+            if id > 0 && repoList.last?.id! == id {
                 pageNumber += 1
                 fetchLatestList(pageNum: pageNumber)
             }        
@@ -117,6 +117,8 @@ class UserViewModal : ObservableObject {
         isFailed = false
     errorMessage = ""
     }
+    
+    func ManageParams() -> [String]
     
     
     //MARK: -  Offline Methods
@@ -142,9 +144,9 @@ class UserViewModal : ObservableObject {
 }
 
 //TODO: - Junk Data
-extension UserViewModal {
+extension GitHubListViewModel {
     func setDumpData(){
-        let response = formTempModal()
+        let response = formTempModel()
         self.gitHublist = response
         self.repoList = response.items
     }
