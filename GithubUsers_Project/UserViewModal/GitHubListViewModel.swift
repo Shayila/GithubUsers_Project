@@ -41,68 +41,17 @@ class GitHubListViewModel : ObservableObject {
         
         self.pageNumber = pageNum
         
-        let userManager = UserRequestManager()        
+        let userManager = UserRequestManager()
         
         let webService = WebServiceManager(delegate: userManager)
         do {
-            /*?q=swift&sort=stars&page=1&per_page=4*/
-            
-            var param =  ["page":"\(pageNum)","sort":"stars","per_page" : "20","order" : "desc"]
-            if !searchText.isEmpty {
-                param["q"] = "\(searchText)"
-            }
            
-            try webService.serviceCall(requestType: param).receive(on: RunLoop.main)
-                .sink {[weak self] error in
-                    self?.isLoading = false
-
-                    switch error {
-                    case .finished: break
-                    case .failure(let apiError):
-                        print(apiError.localizedDescription)
-                        //DispatchQueue.main.async {
-                            if !(self?.isFailed ?? false){
-                                self?.isFailed = true
-                            }
-                            self?.errorMessage = apiError.localizedDescription
-                       // }
-                        self?.offlineModefetch()
-                        break
-                    }
-                    
-                } receiveValue: { [weak self] gitHub in
-                   // DispatchQueue.main.async {
-                        self?.isLoading = false
-                        
-                        var result = [Repository]()
-                        if self?.pageNumber == 1 {
-                            self?.gitHublist = gitHub
-                            result = Constant.removeDuplicates(from: gitHub.items)
-                            self?.flushOutDB()
-                            self?.saveDataToDB(list: result)
-                        }
-                        else {
-                            
-                            if let oldList = self?.repoList {
-                                let newResult = Constant.removeDuplicates(from: oldList, and: gitHub.items)
-                                result = oldList + newResult
-                                
-                                self?.saveDataToDB(list: newResult)
-                            }
-                            self?.gitHublist = gitHub
-                        }
-                        
-                        self?.repoList = result
-                        
-                    //}
-                    
-                }.store(in: &store)
+            try webService.serviceCall(requestType: ManageParams()).receive(on: RunLoop.main).sink (receiveCompletion: handleCompletion) { [weak self] response in
+                self?.handleSuccess(response)
+            }.store(in: &store)
         }
         catch {
-            self.isLoading = false
-            self.isFailed = true
-            self.errorMessage = error.localizedDescription
-            print(error.localizedDescription)
+            handleFailure(error: error)
         }
     }
     
@@ -110,7 +59,7 @@ class GitHubListViewModel : ObservableObject {
             if id > 0 && repoList.last?.id! == id {
                 pageNumber += 1
                 fetchLatestList(pageNum: pageNumber)
-            }        
+            }
     }
     
     func resetErrorMessage() {
@@ -118,7 +67,53 @@ class GitHubListViewModel : ObservableObject {
     errorMessage = ""
     }
     
-    func ManageParams() -> [String]
+    
+    //MARK: - API Helper Methods
+    private func ManageParams() -> [String : Any] {
+        
+        var param =  ["page":"\(pageNumber)","sort":"stars","per_page" : "20","order" : "desc"]
+        if !searchText.isEmpty {
+            param["q"] = "\(searchText)"
+        }
+        return param
+    }
+    
+    private func handleCompletion(_ completion : Subscribers.Completion<APIError>) {
+        isLoading = false
+        
+        if case .failure(let error) = completion {
+            handleFailure(error: error)
+        }
+    }
+    
+    private func handleFailure(error : Error) {
+        isLoading = false
+        isFailed = true
+        errorMessage = error.localizedDescription
+        print(error.localizedDescription)
+        offlineModefetch()
+    }
+    
+    private func handleSuccess(_ gitHub : GitHubList){
+        var result = [Repository]()
+        
+        gitHublist = gitHub
+        if pageNumber == 1 {
+            result = Constant.removeDuplicates(from: gitHub.items)
+            flushOutDB()
+            saveDataToDB(list: result)
+        }
+        else {
+            let oldList = repoList
+            let newResult = Constant.removeDuplicates(from: oldList, and: gitHub.items)
+            result = oldList + newResult
+            
+            saveDataToDB(list: newResult)
+        }
+        
+        repoList = result
+    }
+    
     
     
     //MARK: -  Offline Methods

@@ -10,7 +10,7 @@ import SwiftData
 
 
 struct ContentView: View {
-    @StateObject var userVM = UserViewModal()
+    @StateObject var userVM = GitHubListViewModel()
     @Environment(\.modelContext) private var context
     //@EnvironmentObject var stack : NavigationManager
     @State private var network = InternetManager()

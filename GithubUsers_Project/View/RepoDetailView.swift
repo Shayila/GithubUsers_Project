@@ -108,6 +108,6 @@ struct RepoDetailView : View {
 }
 
 #Preview {
-    let data = formTempModalDetail()
+    let data = formTempModelDetail()
     RepoDetailView(repoDetail: data)
 }
