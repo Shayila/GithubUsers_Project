@@ -14,6 +14,7 @@ enum APIError : Error{
     case networkError(URLError)
     case imperateError(Error)
     case decodingError(Error)
+    case localDBError(Error)
 }
 
 protocol APIDelegate {

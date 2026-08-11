@@ -10,36 +10,36 @@ import SwiftData
 
 
 struct ContentView: View {
-    @StateObject var userVM = GitHubListViewModel()
-    @Environment(\.modelContext) private var context
-    //@EnvironmentObject var stack : NavigationManager
+    @StateObject var userVM : GitHubListViewModel
     @State private var network = InternetManager()
     
+    init(useCase : GitHubListViewModel) {
+        _userVM = StateObject(wrappedValue: useCase)
+    }
+    
     var body: some View {
-        
+        let status = network.isAvailable ? "🟢" : "⛔️"
         NavigationStack {
             List {
-                    ForEach(userVM.repoList) { repo in
-                        
-                        NavigationLink {
-                            RepoDetailView(repoDetail: repo)
-                        }
-                        label: {
-                            repoAndUserDetailCell(repo: repo)
-                        }
-                        
-                        .onAppear {
-                            Task {
-                                await userVM.checkIfItsToLoadMore(id: repo.id!)
-                            }
-                        }
-                        
+                ForEach(userVM.repoList) { repo in
                     
+                    NavigationLink {
+                        RepoDetailView(repoDetail: repo)
+                    }
+                    label: {
+                        repoAndUserDetailCell(repo: repo)
+                    }
+                    
+                    .onAppear {
+                        Task {
+                            await userVM.checkIfItsToLoadMore(id: repo.id)
+                        }
+                    }
                 }.padding(10)
             }
 
                                     
-            .navigationTitle("Latest GitHub list\(network.isAvailable ? "🟢" : "⛔️" )")
+            .navigationTitle("Latest GitHub list\(status)")
             .navigationBarBackButtonHidden(true)
             
             .overlay{
@@ -50,10 +50,9 @@ struct ContentView: View {
             .searchable(text: $userVM.searchText,placement: SearchFieldPlacement.navigationBarDrawer, prompt: "Search for repository..")
             .refreshable {
                 userVM.fetchLatestList()
-            }            
+            }
         }
         .onAppear() {
-            userVM.setModelContext(context)
             userVM.fetchLatestList()
         }
         .alert("Error", isPresented: $userVM.isFailed, actions: {
@@ -67,11 +66,11 @@ struct ContentView: View {
     }
     
     @ViewBuilder
-    func repoAndUserDetailCell(repo : Repository) -> some View {
+    func repoAndUserDetailCell(repo : GitHubRepository) -> some View {
         
         HStack(spacing: 10) {
             
-            let url = URL(string: repo.owner.avatar ?? "")
+            let url = URL(string: repo.owner.avatar)
                 AsyncImage(url: url) { image in
                     image.resizable()
                 } placeholder: {
@@ -82,30 +81,46 @@ struct ContentView: View {
                     .cornerRadius(5)
             
             VStack(alignment: .leading,spacing: 10) {
-                labelAndValueCell(label: "Name", value: repo.owner.loginName ?? "")
-                labelAndValueCell(label: "Stars", value: repo.score ?? 0)
-                labelAndValueCell(label: "Language", value: repo.language ?? "")
+                labelAndValueCell(label: "Name", value: repo.owner.loginName)
+                labelAndValueCell(label: "Stars", value: "\(repo.score)" )
+                labelAndValueCell(label: "Language", value: repo.language)
             }
         }
-        
     }
     
     @ViewBuilder
-    func labelAndValueCell(label : String, value : Any) -> some View
+    func labelAndValueCell(label : String, value : String) -> some View
     {
         HStack(spacing: 6) {
             Text("\(label):").font(.title3)
                 .fontWeight(.medium)
-            if label == "Stars", let rate = value as? Double {
-                Text(String(repeating: "⭐️", count: Int(rate)))
+            if label == "Stars"{
+                Text(String(repeating: "⭐️", count: Int(value) ?? 0))
             }
-            else if let val = value as? String{
-                Text(val)
+            else {
+                Text(value)
             }
         }
     }
 }
 
 #Preview {
-    ContentView().modelContainer(for:[RepositoryEntity.self,OwnerEntity.self])
+    ContentView(useCase: makePreviewContent())
+}
+
+func makePreviewContent() -> GitHubListViewModel{
+    var viewModel : GitHubListViewModel
+    let remoteDataSource = GitHubRemoteDataSource()
+    
+    let container = try! ModelContainer(for: RepositoryEntity.self,OwnerEntity.self)
+    let context = ModelContext(container)
+    let offlineModel = OfflineModel(context: context)
+    let localDataSource = GithubLocalDataSource(offlineModel: offlineModel)
+    
+    let repository = GitHubRepositoryImpl(remoteDataSource: remoteDataSource, localDataSource: localDataSource)
+    
+    let fetchUseCase = FetchRepositoriesUseCase(repository: repository)
+    viewModel = GitHubListViewModel(useCase: fetchUseCase)
+    
+    return viewModel
 }

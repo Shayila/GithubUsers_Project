@@ -42,17 +42,17 @@ extension URL {
 struct Constant {
     
     
-    static func removeDuplicates(from list : [Repository]) -> [Repository] {
-        var response = Set<Repository>()
+    static func removeDuplicates(from list : [GitHubRepository]) -> [GitHubRepository] {
+        var response = Set<GitHubRepository>()
         return list.filter{response.insert($0).inserted}
     }
     
-    static func removeDuplicates(from list : [Repository],and secondList : [Repository]) -> [Repository] {
+    static func removeDuplicates(from list : [GitHubRepository],and secondList : [GitHubRepository]) -> [GitHubRepository] {
         /*let ids = Set(oldList.compactMap(\.id))
          self?.repoList += gitHub.items.filter{!ids.contains($0.id ?? 0)}*/
         let insertedIds = Set(list.compactMap(\.id))
-        var response = Set<Repository>()
-        return secondList.filter{!insertedIds.contains($0.id ?? 0) && response.insert($0).inserted}
+        var response = Set<GitHubRepository>()
+        return secondList.filter{!insertedIds.contains($0.id) && response.insert($0).inserted}
     }
     
     static func formatCount(_ value: Int) -> String {

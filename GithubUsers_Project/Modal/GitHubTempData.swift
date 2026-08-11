@@ -507,15 +507,18 @@ let tempData =
 ]
 }
 """#
-func formTempModel() -> GitHubList {
+func formTempModel() -> [GitHubRepository]{
     let jsonData = tempData.data(using: .utf8)!
-    let reponse = try? JSONDecoder().decode(GitHubList.self, from: jsonData)
-    return reponse!
+    let reponse = try? JSONDecoder().decode(GitHubList.self, from: jsonData)    
+    return reponse!.items.map{$0.toDomain()}
 }
 
 
-func formTempModelDetail() -> Repository {
+func formTempModelDetail() -> GitHubRepository {
     let jsonData = tempData.data(using: .utf8)!
     let reponse = try? JSONDecoder().decode(GitHubList.self, from: jsonData)
-    return (reponse?.items[0])!    
+    let firstRepo = (reponse?.items[0])!
+    
+    return firstRepo.toDomain()
 }
+

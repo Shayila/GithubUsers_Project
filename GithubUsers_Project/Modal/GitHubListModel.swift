@@ -96,9 +96,3 @@ struct Owner : Codable, Identifiable, Hashable {
 
 
 
-
-
-
-
-
-

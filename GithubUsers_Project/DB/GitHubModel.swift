@@ -114,3 +114,5 @@ class OwnerEntity {
         self.type = type
     }
 }
+
+

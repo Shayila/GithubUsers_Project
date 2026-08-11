@@ -9,14 +9,14 @@ import SwiftUI
 
 
 struct RepoDetailView : View {
-    var repoDetail : Repository
+    var repoDetail : GitHubRepository
     @Environment(\.openURL) var openURL
     var body : some View {
         
             VStack(alignment: .center){
                 
                 HStack(spacing: 10) {
-                    let url = URL(string: repoDetail.owner.avatar ?? "")
+                    let url = URL(string: repoDetail.owner.avatar)
                         AsyncImage(url: url) { image in
                             image.resizable()
                         } placeholder: {
@@ -28,7 +28,7 @@ struct RepoDetailView : View {
                         .clipShape(.circle)
                             
                     
-                    Text(repoDetail.owner.loginName ?? "")
+                    Text(repoDetail.owner.loginName)
                         .font(.title)
                         .bold()
                         .frame(alignment: .center)
@@ -45,7 +45,7 @@ struct RepoDetailView : View {
     func gitHubDetailCell() -> some View {
         
         Button {
-            if let url = URL(string: repoDetail.htmlUrl ?? ""){
+            if let url = URL(string: repoDetail.htmlUrl){
                 openURL(url)
             }
         } label: {
@@ -56,12 +56,12 @@ struct RepoDetailView : View {
                         .resizable().frame(width: 16,height: 16)
                         .foregroundStyle(.black.opacity(0.4))
                     
-                    Text(repoDetail.name ?? "")
+                    Text(repoDetail.name)
                         .font(.title2)
                         .fontWeight(.medium)
                         .foregroundStyle(.blue)
                     
-                    Text(repoDetail.visibility ?? "")
+                    Text(repoDetail.visibility)
                         .fontWeight(.medium)
                         .padding(.horizontal, 4)
                         .padding(.vertical, 4)
@@ -74,7 +74,7 @@ struct RepoDetailView : View {
                     
                 }
                 
-                Text(repoDetail.gitDescription ?? "")
+                Text(repoDetail.gitDescription)
                     .font(.caption)
                     .padding(.bottom,6)
                     .foregroundStyle(.black.opacity(0.6))
@@ -83,16 +83,17 @@ struct RepoDetailView : View {
                 HStack {
                     
                     
-                    if let language = repoDetail.language {
+                    let language = repoDetail.language
+                    if !language.isEmpty{
                         Text("🔵 \(language)").foregroundStyle(.black.opacity(0.6))
                     }
                     
                     Button {
-                        if let url = URL(string: repoDetail.forkUrl ?? ""){
+                        if let url = URL(string: repoDetail.forkUrl){
                             openURL(url)
                         }
                     } label: {
-                        Label(repoDetail.name ?? "", systemImage: "arrow.trianglehead.branch")
+                        Label(repoDetail.name, systemImage: "arrow.trianglehead.branch")
                             .font(.default)
                             .fontWeight(.medium)
                             .foregroundStyle(.black.opacity(0.6))
